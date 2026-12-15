@@ -159,7 +159,7 @@ export default function AdminDashboard({ go }: { go: (r: Route) => void }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" className="text-white hover:bg-white/10" onClick={() => go({ name: "admin-members" })}>
+            <Button variant="ghost" className="text-white hover:bg-white/10" onClick={() => setTab("peserta")}>
               <ShieldCheck className="mr-1 h-4 w-4" /> Pengecekan Member
             </Button>
             <div className="hidden text-right sm:block">

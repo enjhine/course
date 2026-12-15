@@ -39,6 +39,12 @@ function Shell() {
 
   return (
     <>
+      <div
+        role="alert"
+        className="sticky top-0 z-[60] bg-amber-100 px-4 py-2 text-center text-xs font-medium text-amber-950 sm:text-sm"
+      >
+        Mode demo statis: data hanya tersimpan di browser ini. Jangan masukkan NIK, password nyata, atau data pembayaran.
+      </div>
       <AdsenseHead />
       {route.name === "catalog" && <CatalogPage go={go} />}
       {route.name === "login" && <LoginPage go={go} />}
