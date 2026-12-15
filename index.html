@@ -18,7 +18,15 @@
     <script async custom-element="amp-ad" src="https://cdn.ampproject.org/v0/amp-ad-0.1.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main style="box-sizing:border-box;display:grid;min-height:100vh;place-items:center;background:#f8fafc;padding:24px;color:#0f172a;font-family:system-ui,-apple-system,'Segoe UI',sans-serif">
+        <section style="max-width:440px;border:1px solid #e2e8f0;border-radius:20px;background:#fff;padding:32px;text-align:center;box-shadow:0 10px 24px #0f172a0d">
+          <h1 style="margin:0;font-size:24px">Enjhine Online Courses</h1>
+          <p style="margin:12px 0 0;color:#475569">Halaman sedang dimuat. Jika halaman tidak terbuka, periksa koneksi internet lalu muat ulang.</p>
+          <button type="button" onclick="window.location.reload()" style="margin-top:24px;border:0;border-radius:8px;background:#0a4a7e;padding:10px 20px;color:#fff;font:inherit;cursor:pointer">Muat Ulang</button>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

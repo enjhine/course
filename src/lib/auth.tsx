@@ -25,10 +25,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    (async () => {
-      await refresh();
-      setReady(true);
-    })();
+    let active = true;
+    void refresh()
+      .catch((error: unknown) => {
+        console.error("Gagal memuat sesi pengguna.", error);
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setReady(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return <Ctx.Provider value={{ user, setUser, refresh, ready }}>{children}</Ctx.Provider>;

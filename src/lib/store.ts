@@ -75,10 +75,38 @@ const LS_USERS = "enjhine_users";
 const LS_MATERI = "enjhine_materi";
 const LS_BAYAR = "enjhine_pembayaran";
 const LS_SESSION = "enjhine_session";
+const memoryStorage = new Map<string, string>();
+
+function getStoredValue(key: string): string | null {
+  if (memoryStorage.has(key)) return memoryStorage.get(key) ?? null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function setStoredValue(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+    memoryStorage.delete(key);
+  } catch {
+    memoryStorage.set(key, value);
+  }
+}
+
+function removeStoredValue(key: string) {
+  memoryStorage.delete(key);
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // The in-memory fallback has already been cleared.
+  }
+}
 
 function read<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = getStoredValue(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -86,7 +114,7 @@ function read<T>(key: string, fallback: T): T {
 }
 
 function write<T>(key: string, value: T) {
-  localStorage.setItem(key, JSON.stringify(value));
+  setStoredValue(key, JSON.stringify(value));
 }
 
 interface StoredUser extends UserRow {
@@ -94,7 +122,7 @@ interface StoredUser extends UserRow {
 }
 
 function seed() {
-  if (!localStorage.getItem(LS_USERS)) {
+  if (getStoredValue(LS_USERS) === null) {
     const users: StoredUser[] = [
       {
         id: 1,
@@ -140,7 +168,7 @@ function seed() {
     write(LS_USERS, users);
   }
 
-  if (!localStorage.getItem(LS_MATERI)) {
+  if (getStoredValue(LS_MATERI) === null) {
     const materi: MateriRow[] = [
       { id: 1, program_kursus: PROGRAMS[0], judul: "Pengantar Digital Marketing", deskripsi: "Dasar-dasar pemasaran digital dan funnel.", tipe_akses: "GRATIS", link: "https://enjhine.xyz/materi/pengantar-digital-marketing" },
       { id: 2, program_kursus: PROGRAMS[0], judul: "Strategi Iklan Berbayar", deskripsi: "Meta Ads & Google Ads tingkat lanjut.", tipe_akses: "PREMIUM", link: "https://enjhine.xyz/materi/strategi-iklan-berbayar" },
@@ -152,7 +180,7 @@ function seed() {
     write(LS_MATERI, materi);
   }
 
-  if (!localStorage.getItem(LS_BAYAR)) {
+  if (getStoredValue(LS_BAYAR) === null) {
     const bayar: PembayaranRow[] = [
       {
         id: 1,
@@ -203,7 +231,7 @@ export const api = {
   },
 
   async logout(): Promise<void> {
-    localStorage.removeItem(LS_SESSION);
+    removeStoredValue(LS_SESSION);
   },
 
   async register(input: Omit<UserRow, "id" | "tanggal_daftar" | "status_verifikasi" | "role"> & { password: string }): Promise<UserRow> {
