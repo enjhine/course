@@ -1,19 +1,28 @@
+import generatedCurricula from "@/lib/generated-curricula.json";
+
 export interface ModulAjar {
   no: number;
   judul: string;
   materi: string[];
   durasi: string;
+  prasyarat?: string | null;
+  hasilBelajar?: string;
+  praktik?: string;
+  penilaian?: string[];
+  luaran?: string;
 }
 
 export interface CourseModules {
   course: string;
+  category?: string;
+  targetPeserta?: string;
   status: "TERSEDIA" | "SEGERA_HADIR";
   totalModul: number;
   totalJam: string;
   modul: ModulAjar[];
 }
 
-export const COURSE_MODULES: CourseModules[] = [
+const EXISTING_COURSE_MODULES: CourseModules[] = [
   {
     course: "AI & Machine Learning untuk Pemula",
     status: "TERSEDIA",
@@ -170,6 +179,21 @@ export const COURSE_MODULES: CourseModules[] = [
       { no: 8, judul: "Proyek Presentasi Akhir", materi: ["Presentasi bisnis 10 menit", "Feedback pengajar", "Sertifikat"], durasi: "2 jam" },
     ],
   },
+];
+
+const GENERATED_COURSE_MODULES: CourseModules[] = generatedCurricula.categories.map((curriculum) => ({
+  course: curriculum.course,
+  category: curriculum.bidang,
+  targetPeserta: curriculum.targetPeserta,
+  status: "TERSEDIA",
+  totalModul: curriculum.totalModul,
+  totalJam: curriculum.totalJam,
+  modul: curriculum.modul,
+}));
+
+export const COURSE_MODULES: CourseModules[] = [
+  ...EXISTING_COURSE_MODULES,
+  ...GENERATED_COURSE_MODULES,
 ];
 
 export function findModules(courseName: string): CourseModules | undefined {

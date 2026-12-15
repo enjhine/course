@@ -1,3 +1,5 @@
+import generatedPrograms from "@/lib/generated-programs.json";
+
 export const PROGRAMS = [
   "Digital Marketing & Social Media",
   "Web Development Fullstack",
@@ -5,6 +7,7 @@ export const PROGRAMS = [
   "Desain Grafis & UI/UX",
   "Public Speaking & MC Profesional",
   "Kewirausahaan Digital",
+  ...generatedPrograms,
 ];
 
 export const JADWAL = [

@@ -6,7 +6,7 @@ import { PROGRAMS } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import type { Route } from "@/App";
 import {
-  GraduationCap, Sparkles, Clock, Users, ArrowRight, CheckCircle2, Star, PlayCircle,
+  GraduationCap, Sparkles, Clock, Users, ArrowRight, CheckCircle2, Star, PlayCircle, BookOpen,
 } from "lucide-react";
 
 const META = [
@@ -17,6 +17,7 @@ const META = [
   { level: "Lanjutan", durasi: "14 minggu", peserta: "640", rating: "4.8" },
   { level: "Pemula", durasi: "8 minggu", peserta: "1.120", rating: "4.9" },
 ];
+const NEW_PROGRAM_META = { level: "Pemula", durasi: "10 minggu", rating: "Baru" };
 
 export default function CatalogPage({ go }: { go: (r: Route) => void }) {
   const { user } = useAuth();
@@ -139,9 +140,14 @@ export default function CatalogPage({ go }: { go: (r: Route) => void }) {
               Setiap program memiliki materi gratis sebagai pengantar dan kelas premium dengan proyek nyata.
             </p>
           </div>
-          <Button variant="outline" onClick={() => go({ name: "register" })}>
-            Lihat Semua Program <ArrowRight className="ml-2 h-4 w-4" />
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => go({ name: "modules" })}>
+              <BookOpen className="mr-2 h-4 w-4" /> Jelajahi Modul Kursus
+            </Button>
+            <Button variant="outline" onClick={() => go({ name: "register" })}>
+              Daftar Program <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -153,14 +159,14 @@ export default function CatalogPage({ go }: { go: (r: Route) => void }) {
                     <GraduationCap className="h-5 w-5" />
                   </div>
                   <Badge className="bg-amber-100 text-amber-800 ring-1 ring-amber-200">
-                    <Star className="mr-1 h-3 w-3" /> {META[i].rating}
+                    <Star className="mr-1 h-3 w-3" /> {META[i]?.rating ?? NEW_PROGRAM_META.rating}
                   </Badge>
                 </div>
                 <h3 className="font-serif text-lg font-bold leading-snug text-slate-900">{p}</h3>
                 <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {META[i].durasi}</span>
-                  <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {META[i].peserta} peserta</span>
-                  <span className="flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> {META[i].level}</span>
+                  <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {META[i]?.durasi ?? NEW_PROGRAM_META.durasi}</span>
+                  <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {META[i]?.peserta ? `${META[i].peserta} peserta` : "Program baru"}</span>
+                  <span className="flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> {META[i]?.level ?? NEW_PROGRAM_META.level}</span>
                 </div>
                 <div className="mt-5 flex-1 space-y-2">
                   {["Materi gratis pengantar", "Kelas premium + proyek", "Sertifikat kelulusan"].map((f) => (

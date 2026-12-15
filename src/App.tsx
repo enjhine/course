@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { Toaster } from "@/components/ui/sonner";
 import AdsenseHead from "@/components/AdsenseHead";
@@ -9,13 +9,18 @@ import MemberDashboard from "@/components/MemberDashboard";
 import AdminDashboard from "@/components/AdminDashboard";
 import CertificatePage from "@/components/CertificatePage";
 
+const CourseModulesPage = lazy(() => import("@/components/CourseModulesPage"));
+const MaterialsPage = lazy(() => import("@/components/MaterialsPage"));
+
 export type Route =
   | { name: "catalog" }
   | { name: "login" }
   | { name: "register"; program?: string }
   | { name: "member"; tab?: "beranda" | "gratis" | "premium" | "pembayaran" | "profil" }
   | { name: "admin" }
-  | { name: "certificate" };
+  | { name: "certificate" }
+  | { name: "modules" }
+  | { name: "materials" };
 
 function Shell() {
   const { ready } = useAuth();
@@ -52,6 +57,16 @@ function Shell() {
       {route.name === "member" && <MemberDashboard go={go} initialTab={route.tab} />}
       {route.name === "admin" && <AdminDashboard go={go} />}
       {route.name === "certificate" && <CertificatePage go={go} />}
+      {route.name === "modules" && (
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">Memuat modul kursus...</div>}>
+          <CourseModulesPage go={go} />
+        </Suspense>
+      )}
+      {route.name === "materials" && (
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">Memuat bahan ajar...</div>}>
+          <MaterialsPage go={go} />
+        </Suspense>
+      )}
       <Toaster position="top-right" richColors />
     </>
   );

@@ -59,7 +59,7 @@ export default function CourseModulesPage({ go }: { go: (r: Route) => void }) {
         <div className="relative mx-auto max-w-7xl px-6 pb-8">
           <h1 className="font-serif text-3xl font-bold sm:text-4xl">Cek Ketersediaan & Isi Modul Ajar</h1>
           <p className="mt-2 max-w-2xl text-blue-100">
-            Seluruh {tersedia} kursus sudah tersedia — total {totalModul} modul ajar lengkap beserta bahan ajarnya.
+            Tersedia {tersedia} kursus dengan {totalModul} modul. Setiap modul memuat tujuan belajar, pokok bahasan, praktik, penilaian, dan luaran.
           </p>
         </div>
       </header>
@@ -69,7 +69,7 @@ export default function CourseModulesPage({ go }: { go: (r: Route) => void }) {
           {[
             { label: "Kursus Tersedia", value: tersedia, tone: "bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
             { label: "Total Modul Ajar", value: totalModul, tone: "bg-[#0A4A7E]/10 text-[#0A4A7E]", icon: Layers },
-            { label: "Status", value: "100%", tone: "bg-amber-50 text-amber-700", icon: Clock },
+            { label: "Isi Setiap Modul", value: "Lengkap", tone: "bg-amber-50 text-amber-700", icon: Clock },
           ].map((s) => {
             const Icon = s.icon;
             return (
@@ -113,6 +113,7 @@ export default function CourseModulesPage({ go }: { go: (r: Route) => void }) {
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {c.totalModul} modul • {c.totalJam} pembelajaran
+                        {c.category ? ` • ${c.category}` : ""}
                       </p>
                     </div>
                   </div>
@@ -143,6 +144,17 @@ export default function CourseModulesPage({ go }: { go: (r: Route) => void }) {
                                 </li>
                               ))}
                             </ul>
+                            {m.hasilBelajar && (
+                              <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                                <p><span className="font-semibold text-slate-800">Tujuan:</span> {m.hasilBelajar}</p>
+                                {m.prasyarat && <p><span className="font-semibold text-slate-800">Prasyarat:</span> {m.prasyarat}</p>}
+                                {m.praktik && <p><span className="font-semibold text-slate-800">Praktik:</span> {m.praktik}</p>}
+                                {m.luaran && <p><span className="font-semibold text-slate-800">Luaran:</span> {m.luaran}</p>}
+                                {m.penilaian && (
+                                  <p><span className="font-semibold text-slate-800">Penilaian:</span> {m.penilaian.join(" · ")}</p>
+                                )}
+                              </div>
+                            )}
                             {bahan.length > 0 && (
                               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                                 <span className="flex items-center gap-1 text-xs font-medium text-[#0A4A7E]">
