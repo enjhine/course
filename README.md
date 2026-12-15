@@ -17,4 +17,6 @@ Push ke branch `main` akan menjalankan workflow GitHub Pages. Setelah selesai, s
 
 <https://course.enjhine.xyz/>
 
-Build GitHub Pages adalah demo statis: akun, materi, dan pembayaran hanya disimpan di `localStorage` browser, bukan pada database/server. Jangan gunakan data pribadi atau pembayaran sungguhan. Backend Cloudflare Pages Functions dan D1 belum dikonfigurasi untuk produksi.
+Build GitHub Pages adalah demo statis: akun, materi, dan pembayaran hanya disimpan di `localStorage` browser, bukan pada database/server. Jangan gunakan data pribadi atau pembayaran sungguhan.
+
+Konfigurasi `wrangler.toml` menyediakan binding Cloudflare Pages untuk D1 (`DB`) dan KV (`KV`). GitHub Pages tidak menjalankan Pages Functions; untuk backend lintas perangkat, deploy project ini ke Cloudflare Pages dan pastikan binding tersebut aktif pada environment project.

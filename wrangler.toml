@@ -4,8 +4,12 @@ pages_build_output_dir = "dist"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "enjhine_db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_name = "enjhine"
+database_id = "565de371-e339-4a48-80af-d0ddf530221e"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "f0e2c2d60fb64798b84f01333e23ce70"
 
 [vars]
 ENVIRONMENT = "production"
