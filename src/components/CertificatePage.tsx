@@ -1,229 +1,277 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { api, type UserRow } from "@/lib/store";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth";
 import type { Route } from "@/App";
 import { toast } from "sonner";
-import { GraduationCap, ArrowLeft, Download, Printer, Award, Lock } from "lucide-react";
+import {
+  GraduationCap, ArrowLeft, Download, Printer, Award, Lock, ShieldCheck, FileText,
+} from "lucide-react";
+
+function certNumber(userId: number, program: string) {
+  const slug = program.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase();
+  const year = new Date().getFullYear();
+  return `ENJ/${year}/${slug}/${String(userId).padStart(4, "0")}`;
+}
 
 export default function CertificatePage({ go }: { go: (r: Route) => void }) {
   const { user } = useAuth();
-  const [profile, setProfile] = useState<UserRow | null>(null);
-  const [loading, setLoading] = useState(true);
-  const printRef = useRef<HTMLDivElement>(null);
+  const [nama, setNama] = useState(user?.nama_lengkap ?? "");
+  const [program, setProgram] = useState(user?.program_kursus ?? "");
+  const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+  const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    (async () => {
-      const me = await api.me();
-      setProfile(me);
-      setLoading(false);
-    })();
-  }, []);
-
-  const verified = profile?.status_verifikasi === "TERVERIFIKASI";
-  const certId = profile ? `ENJ-CERT-${String(profile.id).padStart(5, "0")}` : "-";
-  const tanggal = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-
-  const download = () => {
-    if (!verified) {
-      toast.error("Sertifikat hanya tersedia untuk peserta TERVERIFIKASI.");
-      return;
+    if (user) {
+      setNama(user.nama_lengkap);
+      setProgram(user.program_kursus);
     }
-    const node = printRef.current;
-    if (!node) return;
-    const w = window.open("", "_blank", "width=1100,height=800");
-    if (!w) {
-      toast.error("Popup diblokir. Izinkan popup untuk mengunduh sertifikat.");
-      return;
-    }
-    w.document.write(`<!DOCTYPE html><html><head><title>${certId}</title>
-      <style>
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{font-family:Georgia,'Times New Roman',serif;background:#fff;padding:24px;color:#0f172a}
-        .cert{width:1000px;height:700px;margin:0 auto;border:14px solid #0A4A7E;position:relative;overflow:hidden;background:#fff}
-        .corner{position:absolute;width:220px;height:220px;background:#0A4A7E;opacity:.08}
-        .c1{top:-90px;right:-90px;transform:rotate(18deg)}
-        .c2{bottom:-90px;left:-90px;transform:rotate(18deg)}
-        .dots{position:absolute;top:24px;right:24px;width:200px;height:120px;opacity:.25;
-          background-image:radial-gradient(#0A4A7E 1.6px,transparent 1.6px);background-size:12px 12px}
-        .inner{position:relative;padding:56px 64px;height:100%;display:flex;flex-direction:column}
-        .brand{display:flex;align-items:center;gap:12px}
-        .logo{width:46px;height:46px;border-radius:12px;background:#0A4A7E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}
-        .brand h1{font-size:20px;color:#0A4A7E;letter-spacing:.5px}
-        .brand p{font-size:12px;color:#64748b;font-family:Arial,sans-serif}
-        .title{margin-top:34px;font-size:44px;color:#0A4A7E;letter-spacing:2px}
-        .sub{font-size:13px;letter-spacing:4px;color:#94a3b8;font-family:Arial,sans-serif;text-transform:uppercase;margin-top:6px}
-        .name{margin-top:28px;font-size:40px;font-weight:bold;border-bottom:2px solid #0A4A7E;display:inline-block;padding-bottom:6px}
-        .body{margin-top:22px;font-size:15px;line-height:1.7;color:#334155;max-width:720px;font-family:Arial,sans-serif}
-        .prog{color:#0A4A7E;font-weight:bold}
-        .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end}
-        .meta{font-family:Arial,sans-serif;font-size:12px;color:#64748b}
-        .meta b{color:#0f172a}
-        .sign{text-align:center;font-family:Arial,sans-serif}
-        .sign .line{width:220px;border-top:1px solid #94a3b8;margin-top:44px;padding-top:8px;font-size:12px;color:#475569}
-        .seal{width:96px;height:96px;border-radius:50%;border:3px solid #ca8a04;color:#ca8a04;display:flex;align-items:center;justify-content:center;font-size:11px;text-align:center;font-family:Arial,sans-serif;font-weight:bold;line-height:1.2}
-        @media print{body{padding:0}.cert{border-width:12px}}
-      </style></head><body>
-      <div class="cert">
-        <div class="corner c1"></div><div class="corner c2"></div><div class="dots"></div>
-        <div class="inner">
-          <div class="brand">
-            <div class="logo">&#127891;</div>
-            <div><h1>ENJHINE ONLINE COURSES</h1><p>Courses and Events &middot; enjhine.xyz</p></div>
-          </div>
-          <div class="title">SERTIFIKAT</div>
-          <div class="sub">Certificate of Completion</div>
-          <div class="name">${profile?.nama_lengkap ?? ""}</div>
-          <div class="body">
-            Diberikan sebagai bukti telah menyelesaikan seluruh rangkaian pembelajaran pada program
-            <span class="prog"> ${profile?.program_kursus ?? ""}</span> yang diselenggarakan oleh
-            Enjhine Online Courses. Peserta dinyatakan <b>TERVERIFIKASI</b> dan berhak atas
-            sertifikat ini beserta seluruh materi premium program terkait.
-          </div>
-          <div class="foot">
-            <div class="meta">
-              <div>No. Sertifikat: <b>${certId}</b></div>
-              <div>Tanggal Terbit: <b>${tanggal}</b></div>
-              <div>Jadwal Kelas: <b>${profile?.jadwal_kelas ?? "-"}</b></div>
-            </div>
-            <div class="seal">VERIFIED<br/>ENJHINE<br/>XYZ</div>
-            <div class="sign">
-              <div class="line">Wahyudi &mdash; Founder<br/>Enjhine Online Courses</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <script>window.onload=function(){setTimeout(function(){window.print();},350);}<\/script>
-      </body></html>`);
-    w.document.close();
-    toast.success("Sertifikat siap diunduh / dicetak.");
-  };
+  }, [user]);
 
-  if (loading) {
+  const verified = user?.status_verifikasi === "TERVERIFIKASI";
+  const nomor = useMemo(
+    () => (user ? certNumber(user.id, program || user.program_kursus) : "-"),
+    [user, program]
+  );
+
+  if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-muted-foreground">Memuat sertifikat...</p>
+        <Card className="max-w-sm rounded-2xl border-slate-200 p-8 text-center shadow-md">
+          <p className="font-serif text-lg font-bold">Sesi berakhir</p>
+          <Button className="mt-5 w-full bg-[#0A4A7E] hover:bg-[#083a63]" onClick={() => go({ name: "login" })}>
+            Masuk
+          </Button>
+        </Card>
       </div>
     );
   }
 
+  if (!verified) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
+        <Card className="max-w-md rounded-2xl border-amber-200 bg-white p-8 text-center shadow-md">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+            <Lock className="h-7 w-7" />
+          </div>
+          <p className="mt-4 font-serif text-xl font-bold text-slate-900">Sertifikat Terkunci</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Sertifikat otomatis tersedia setelah pembayaran Anda diverifikasi admin
+            (status akun menjadi <b>TERVERIFIKASI</b>).
+          </p>
+          <div className="mt-6 flex flex-col gap-2">
+            <Button className="bg-[#0A4A7E] hover:bg-[#083a63]" onClick={() => go({ name: "member", tab: "pembayaran" })}>
+              <FileText className="mr-2 h-4 w-4" /> Buka Menu Pembayaran
+            </Button>
+            <Button variant="outline" onClick={() => go({ name: "member" })}>
+              <ArrowLeft className="mr-2 h-4 w-4" /> Kembali ke Dasbor
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  const buildSvg = () => {
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const tgl = new Date(tanggal).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1123" height="794" viewBox="0 0 1123 794">
+  <defs>
+    <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A4A7E"/>
+      <stop offset="100%" stop-color="#083a63"/>
+    </linearGradient>
+    <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.6" fill="#ffffff" opacity="0.35"/>
+    </pattern>
+  </defs>
+  <rect width="1123" height="794" fill="#ffffff"/>
+  <rect x="0" y="0" width="1123" height="794" fill="none" stroke="#0A4A7E" stroke-width="14"/>
+  <rect x="26" y="26" width="1071" height="742" fill="none" stroke="#c9a227" stroke-width="2"/>
+  <polygon points="1123,0 1123,300 823,0" fill="url(#navy)"/>
+  <polygon points="1123,300 1123,470 953,300" fill="#0d5c9c" opacity="0.85"/>
+  <rect x="880" y="30" width="220" height="150" fill="url(#dots)"/>
+  <polygon points="0,794 0,560 300,794" fill="url(#navy)"/>
+  <rect x="0" y="690" width="240" height="104" fill="url(#dots)"/>
+  <text x="561" y="150" text-anchor="middle" font-family="Georgia, serif" font-size="26" letter-spacing="8" fill="#0A4A7E">ENJHINE ONLINE COURSES</text>
+  <text x="561" y="182" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" letter-spacing="4" fill="#64748b">COURSES AND EVENTS &#183; ENJHINE.XYZ</text>
+  <line x1="411" y1="205" x2="711" y2="205" stroke="#c9a227" stroke-width="3"/>
+  <text x="561" y="290" text-anchor="middle" font-family="Georgia, serif" font-size="52" font-weight="bold" fill="#0A4A7E">SERTIFIKAT</text>
+  <text x="561" y="326" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" letter-spacing="6" fill="#64748b">KELULUSAN PELATIHAN</text>
+  <text x="561" y="400" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#475569">Diberikan kepada</text>
+  <text x="561" y="462" text-anchor="middle" font-family="Georgia, serif" font-size="44" font-weight="bold" fill="#0f172a">${esc(nama)}</text>
+  <line x1="311" y1="486" x2="811" y2="486" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="561" y="530" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#475569">telah menyelesaikan program</text>
+  <text x="561" y="572" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-weight="bold" fill="#0A4A7E">${esc(program)}</text>
+  <text x="561" y="606" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#64748b">Diselenggarakan oleh Enjhine Online Courses</text>
+  <text x="180" y="700" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#475569">${esc(tgl)}</text>
+  <line x1="90" y1="712" x2="270" y2="712" stroke="#94a3b8" stroke-width="1"/>
+  <text x="180" y="732" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#94a3b8">Tanggal Kelulusan</text>
+  <text x="943" y="700" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#475569">Wahyudi</text>
+  <line x1="853" y1="712" x2="1033" y2="712" stroke="#94a3b8" stroke-width="1"/>
+  <text x="943" y="732" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#94a3b8">Direktur Program</text>
+  <circle cx="561" cy="676" r="30" fill="#0A4A7E"/>
+  <circle cx="561" cy="676" r="24" fill="none" stroke="#c9a227" stroke-width="2"/>
+  <text x="561" y="683" text-anchor="middle" font-family="Georgia, serif" font-size="20" font-weight="bold" fill="#c9a227">E</text>
+  <text x="561" y="762" text-anchor="middle" font-family="monospace" font-size="12" fill="#64748b">No. Sertifikat: ${esc(nomor)}</text>
+</svg>`;
+  };
+
+  const downloadSvg = () => {
+    const blob = new Blob([buildSvg()], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Sertifikat-${nama.replace(/\s+/g, "-")}.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Sertifikat SVG berhasil diunduh.");
+  };
+
+  const downloadPng = () => {
+    const svg = buildSvg();
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 2246;
+      canvas.height = 1588;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        toast.error("Canvas tidak didukung.");
+        URL.revokeObjectURL(url);
+        return;
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((b) => {
+        if (!b) {
+          toast.error("Gagal membuat PNG.");
+          return;
+        }
+        const purl = URL.createObjectURL(b);
+        const a = document.createElement("a");
+        a.href = purl;
+        a.download = `Sertifikat-${nama.replace(/\s+/g, "-")}.png`;
+        a.click();
+        URL.revokeObjectURL(purl);
+        toast.success("Sertifikat PNG berhasil diunduh.");
+      }, "image/png");
+    };
+    img.onerror = () => {
+      toast.error("Gagal memuat sertifikat.");
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  };
+
+  const printCert = () => {
+    const w = window.open("", "_blank", "width=1200,height=860");
+    if (!w) {
+      toast.error("Popup diblokir. Izinkan popup untuk mencetak.");
+      return;
+    }
+    w.document.write(`<!doctype html><html><head><title>Sertifikat ${nama}</title>
+      <style>@page{size:A4 landscape;margin:0}html,body{margin:0;padding:0}svg{width:100%;height:auto;display:block}</style>
+      </head><body>${buildSvg()}<script>window.onload=function(){setTimeout(function(){window.print();},300);}<\/script></body></html>`);
+    w.document.close();
+  };
+
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="relative overflow-hidden bg-[#0A4A7E] text-white">
-        <div className="absolute -top-16 right-0 h-48 w-48 rotate-12 bg-[#0d5c9c]" />
+      <header className="relative overflow-hidden bg-[#0A4A7E] text-white no-print">
+        <div className="absolute -top-20 right-0 h-56 w-56 rotate-12 bg-[#0d5c9c]" />
         <div
-          className="absolute top-2 right-16 h-24 w-40 opacity-40"
+          className="absolute top-3 right-12 h-28 w-44 opacity-40"
           style={{ backgroundImage: "radial-gradient(#ffffff 1.5px, transparent 1.5px)", backgroundSize: "12px 12px" }}
         />
-        <div className="relative mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
+        <div className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
               <Award className="h-6 w-6" />
             </div>
             <div className="leading-tight">
               <p className="font-serif text-lg font-bold">Sertifikat Kelulusan</p>
-              <p className="text-xs text-blue-100">enjhine.xyz</p>
+              <p className="text-xs text-blue-100">Enjhine Online Courses</p>
             </div>
           </div>
-          <Button variant="ghost" className="text-white hover:bg-white/10" onClick={() => go({ name: "member", tab: "beranda" })}>
+          <Button variant="ghost" className="text-white hover:bg-white/10" onClick={() => go({ name: "member" })}>
             <ArrowLeft className="mr-2 h-4 w-4" /> Dasbor
           </Button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 py-10">
-        {!verified ? (
-          <Card className="rounded-2xl border-amber-200 bg-amber-50 shadow-sm">
-            <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
-                <Lock className="h-7 w-7" />
+      <main className="mx-auto max-w-6xl px-6 py-10">
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="rounded-2xl border-slate-200 shadow-sm no-print">
+            <CardContent className="space-y-4 p-6">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-emerald-600" />
+                <Badge className="bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200">TERVERIFIKASI</Badge>
               </div>
-              <p className="font-serif text-xl font-bold text-slate-900">Sertifikat Belum Tersedia</p>
-              <p className="max-w-md text-sm text-muted-foreground">
-                Sertifikat otomatis terbuka setelah pembayaran Anda diverifikasi admin
-                (status <b>TERVERIFIKASI</b>). Selesaikan konfirmasi pembayaran terlebih dahulu.
+              <p className="font-serif text-lg font-bold text-slate-900">Data Sertifikat</p>
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <Label>Nama pada Sertifikat</Label>
+                  <Input value={nama} onChange={(e) => setNama(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Program Kursus</Label>
+                  <Input value={program} onChange={(e) => setProgram(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Tanggal Kelulusan</Label>
+                  <Input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+                  <p className="text-xs text-muted-foreground">Nomor Sertifikat</p>
+                  <p className="font-mono text-xs font-semibold text-slate-800">{nomor}</p>
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <Button className="bg-[#0A4A7E] hover:bg-[#083a63]" onClick={downloadPng}>
+                  <Download className="mr-2 h-4 w-4" /> Unduh PNG
+                </Button>
+                <Button variant="outline" onClick={downloadSvg}>
+                  <Download className="mr-2 h-4 w-4" /> Unduh SVG
+                </Button>
+                <Button variant="outline" onClick={printCert}>
+                  <Printer className="mr-2 h-4 w-4" /> Cetak / Simpan PDF
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Sertifikat dibuat otomatis dari data akun Anda. Unduhan PNG beresolusi tinggi siap dicetak A4 landscape.
               </p>
-              <Button className="mt-2 bg-[#0A4A7E] hover:bg-[#083a63]" onClick={() => go({ name: "member", tab: "pembayaran" })}>
-                Ke Menu Pembayaran
-              </Button>
             </CardContent>
           </Card>
-        ) : (
-          <>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h1 className="font-serif text-2xl font-bold text-slate-900">Sertifikat Anda Siap</h1>
-                <p className="text-sm text-muted-foreground">
-                  Klik unduh untuk membuka pratinjau cetak, lalu simpan sebagai PDF.
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => window.print()}>
-                  <Printer className="mr-2 h-4 w-4" /> Cetak Halaman
-                </Button>
-                <Button className="bg-[#0A4A7E] hover:bg-[#083a63]" onClick={download}>
-                  <Download className="mr-2 h-4 w-4" /> Unduh Sertifikat
-                </Button>
-              </div>
-            </div>
 
+          <div className="lg:col-span-2">
             <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-md">
               <CardContent className="p-0">
-                <div ref={printRef} className="relative overflow-hidden bg-white p-8 sm:p-12">
-                  <div className="absolute -top-24 -right-24 h-64 w-64 rotate-12 bg-[#0A4A7E]/10" />
-                  <div className="absolute -bottom-24 -left-24 h-64 w-64 rotate-12 bg-[#0A4A7E]/5" />
-                  <div
-                    className="absolute top-6 right-6 h-24 w-44 opacity-25"
-                    style={{ backgroundImage: "radial-gradient(#0A4A7E 1.6px, transparent 1.6px)", backgroundSize: "12px 12px" }}
+                <div className="w-full overflow-hidden bg-white">
+                  <svg
+                    ref={svgRef}
+                    viewBox="0 0 1123 794"
+                    className="block h-auto w-full"
+                    dangerouslySetInnerHTML={{
+                      __html: buildSvg().replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, ""),
+                    }}
                   />
-                  <div className="relative rounded-xl border-4 border-[#0A4A7E] p-8 sm:p-12">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0A4A7E] text-white">
-                        <GraduationCap className="h-7 w-7" />
-                      </div>
-                      <div className="leading-tight">
-                        <p className="font-serif text-lg font-bold tracking-wide text-[#0A4A7E]">ENJHINE ONLINE COURSES</p>
-                        <p className="text-xs text-muted-foreground">Courses and Events &middot; enjhine.xyz</p>
-                      </div>
-                    </div>
-
-                    <p className="mt-10 font-serif text-4xl font-bold tracking-widest text-[#0A4A7E]">SERTIFIKAT</p>
-                    <p className="mt-1 text-xs uppercase tracking-widest text-slate-400">Certificate of Completion</p>
-
-                    <p className="mt-8 inline-block border-b-2 border-[#0A4A7E] pb-1 font-serif text-3xl font-bold text-slate-900">
-                      {profile?.nama_lengkap}
-                    </p>
-
-                    <p className="mt-6 max-w-2xl text-sm leading-relaxed text-slate-600">
-                      Diberikan sebagai bukti telah menyelesaikan seluruh rangkaian pembelajaran pada program{" "}
-                      <span className="font-semibold text-[#0A4A7E]">{profile?.program_kursus}</span> yang
-                      diselenggarakan oleh Enjhine Online Courses. Peserta dinyatakan{" "}
-                      <span className="font-semibold text-emerald-700">TERVERIFIKASI</span> dan berhak atas
-                      sertifikat ini beserta seluruh materi premium program terkait.
-                    </p>
-
-                    <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
-                      <div className="space-y-1 text-xs text-muted-foreground">
-                        <p>No. Sertifikat: <span className="font-semibold text-slate-800">{certId}</span></p>
-                        <p>Tanggal Terbit: <span className="font-semibold text-slate-800">{tanggal}</span></p>
-                        <p>Jadwal Kelas: <span className="font-semibold text-slate-800">{profile?.jadwal_kelas}</span></p>
-                      </div>
-                      <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-amber-500 text-center text-xs font-bold leading-tight text-amber-600">
-                        VERIFIED<br />ENJHINE<br />XYZ
-                      </div>
-                      <div className="text-center">
-                        <div className="mt-10 w-56 border-t border-slate-400 pt-2 text-xs text-slate-500">
-                          Wahyudi &mdash; Founder<br />Enjhine Online Courses
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </CardContent>
             </Card>
-          </>
-        )}
+            <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground no-print">
+              <GraduationCap className="h-4 w-4" />
+              Pratinjau sertifikat. Gunakan tombol unduh untuk menyimpan berkas.
+            </div>
+          </div>
+        </div>
       </main>
     </div>
   );
